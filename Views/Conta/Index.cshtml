@@ -1,0 +1,128 @@
+@model CondominioApp.Models.FinanceiroViewModel
+<link rel="stylesheet" href="/css/conta.css">
+
+<div class="container">
+
+    <h1>Gestão de Condomínio</h1>
+
+    <!-- Seção de Contas Mensais -->
+    <h2>Contas Mensais</h2>
+    <div class="inline-form">
+        <input id="morador" placeholder="Morador">
+        <input id="descricao" placeholder="Descrição">
+        <input id="valor" type="number" step="0.01" placeholder="Valor R$">
+        <input id="mes" placeholder="Mês">
+        <input id="vencimento" type="date">
+        <button class="btn" onclick="addConta()">Adicionar</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Morador</th>
+                <th>Descrição</th>
+                <th>Valor</th>
+                <th>Mês</th>
+                <th>Vencimento</th>
+                <th>Status</th>
+                <th>PIX QR</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model.Contas)
+            {
+                <tr class="@(c.Pago ? "status-pago" : "status-pendente")">
+                    <td>@c.Morador</td>
+                    <td>@c.Descricao</td>
+                    <td>R$ @c.Valor.ToString("F2")</td>
+                    <td>@c.Mes</td>
+                    <td>@c.Vencimento.ToString("dd/MM/yyyy")</td>
+                    <td>@(c.Pago ? "Pago" : "Pendente")</td>
+                    <td>
+                        <img src="@Url.Action("GerarQRCode", "Conta", new { id = c.Id })" width="80">
+                    </td>
+                    <td>
+                        @if(!c.Pago)
+                        {
+                            <button class="btn small" onclick="marcarPago(@c.Id)">Pagar</button>
+                        }
+                        <button class="btn small ghost" onclick="deleteConta(@c.Id)">Excluir</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Seção de Relatório de Inadimplência (Automático) -->
+    <h2 style="margin-top:40px">Relatório de Inadimplência</h2>
+    
+    <!-- Tabela de inadimplentes -->
+    <table>
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Vencimento</th>
+                <th>Valor</th>
+                <th>Atraso</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach(var i in Model.Inadimplentes)
+            {
+                <tr>
+                    <td>@i.Nome</td>
+                    <td>@i.Vencimento.ToString("dd/MM/yyyy")</td>
+                    <td>R$ @i.Valor.ToString("F2")</td>
+                    <td>@i.Atraso dias</td>
+                    <td>@i.Status</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2"><strong>Totais</strong></td>
+                <td><strong>R$ @Model.Inadimplentes.Sum(c => c.Valor).ToString("F2")</strong></td>
+                <td colspan="2"><strong>@Model.Inadimplentes.Count() clientes</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="resumo" style="margin-top:20px;">
+        <h3>Resumo Geral</h3>
+        <p><strong>Total de clientes inadimplentes:</strong> @Model.Inadimplentes.Count()</p>
+        <p><strong>Valor total em aberto:</strong> R$ @Model.Inadimplentes.Sum(c => c.Valor).ToString("F2")</p>
+        <button onclick="window.print()">🖨️ Imprimir Relatório</button>
+    </div>
+
+</div>
+
+<script>
+async function addConta() {
+    const dados = {
+        morador: morador.value,
+        descricao: descricao.value,
+        valor: parseFloat(valor.value),
+        mes: mes.value,
+        vencimento: vencimento.value,
+        pixCodigo: "00020126360014BR.GOV.BCB.PIX0114+55549963341285204000053039865802BR5925Laisa Schneider Espindola6009SAO PAULO62140510SHLljKlqzP6304B0FC"
+    };
+    await fetch("/Conta/AddConta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados)
+    });
+    location.reload();
+}
+
+async function marcarPago(id) {
+    await fetch("/Conta/MarcarPago?id=" + id, { method: "POST" });
+    location.reload();
+}
+
+async function deleteConta(id) {
+    await fetch("/Conta/DeleteConta?id=" + id, { method: "POST" });
+    location.reload();
+}
+</script>
